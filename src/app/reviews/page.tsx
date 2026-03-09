@@ -2,6 +2,8 @@ import Link from "next/link";
 import Logo from "@/components/Logo";
 import Footer from "@/components/Footer";
 import { prisma } from "@/lib/prisma";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 
 function StarIcon({ filled }: { filled: boolean }) {
   return (
@@ -16,6 +18,7 @@ function StarIcon({ filled }: { filled: boolean }) {
 }
 
 export default async function ReviewsPage() {
+  const session = await getServerSession(authOptions);
   let reviews: { id: string; stars: number; comment: string | null; createdAt: Date; authorName: string | null }[] = [];
   try {
     if (prisma.review) {
@@ -43,6 +46,40 @@ export default async function ReviewsPage() {
     // show empty list if DB not ready
   }
 
+  const content = (
+    <div className="max-w-3xl mx-auto">
+      <h1 className="text-2xl font-bold mb-2">What traders say</h1>
+      <p className="text-[var(--muted)] mb-8">
+        Reviews from people using PlanRunner. <Link href="/review-us" className="text-[var(--accent)] hover:underline">Rate us</Link> if you’re a user.
+      </p>
+      {reviews.length === 0 ? (
+        <p className="text-[var(--muted)]">No reviews yet. Be the first to leave one after signing in.</p>
+      ) : (
+        <ul className="space-y-6">
+          {reviews.map((r) => (
+            <li key={r.id} className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="flex gap-0.5">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <StarIcon key={n} filled={n <= r.stars} />
+                  ))}
+                </div>
+                <span className="text-sm text-[var(--muted)]">
+                  {r.authorName} · {new Date(r.createdAt).toLocaleDateString()}
+                </span>
+              </div>
+              {r.comment && <p className="text-sm text-[var(--foreground)]">{r.comment}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+
+  if (session) {
+    return content;
+  }
+
   return (
     <div className="min-h-screen flex flex-col">
       <header className="border-b border-[var(--border)] px-4 py-4">
@@ -59,31 +96,7 @@ export default async function ReviewsPage() {
         </div>
       </header>
       <main className="flex-1 max-w-3xl mx-auto w-full px-4 py-10">
-        <h1 className="text-2xl font-bold mb-2">What traders say</h1>
-        <p className="text-[var(--muted)] mb-8">
-          Reviews from people using PlanRunner. <Link href="/review-us" className="text-[var(--accent)] hover:underline">Rate us</Link> if you’re a user.
-        </p>
-        {reviews.length === 0 ? (
-          <p className="text-[var(--muted)]">No reviews yet. Be the first to leave one after signing in.</p>
-        ) : (
-          <ul className="space-y-6">
-            {reviews.map((r) => (
-              <li key={r.id} className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="flex gap-0.5">
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <StarIcon key={n} filled={n <= r.stars} />
-                    ))}
-                  </div>
-                  <span className="text-sm text-[var(--muted)]">
-                    {r.authorName} · {new Date(r.createdAt).toLocaleDateString()}
-                  </span>
-                </div>
-                {r.comment && <p className="text-sm text-[var(--foreground)]">{r.comment}</p>}
-              </li>
-            ))}
-          </ul>
-        )}
+        {content}
       </main>
       <Footer />
     </div>

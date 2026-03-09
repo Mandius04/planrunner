@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import PlanForm from "@/components/PlanForm";
 import CheckConditions from "@/components/CheckConditions";
+import DeletePlanButton from "@/components/DeletePlanButton";
 
 export default async function PlanDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
@@ -22,6 +23,7 @@ export default async function PlanDetailPage({ params }: { params: Promise<{ id:
         <Link href="/plans" className="text-[var(--muted)] hover:text-[var(--foreground)] text-sm">
           ← Plans
         </Link>
+        <DeletePlanButton planId={plan.id} planName={plan.name} />
       </div>
       <div className="grid lg:grid-cols-2 gap-8">
         <div>
