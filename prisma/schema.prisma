@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  email              String    @unique
+  name               String?
+  password           String
+  emailVerified      DateTime?
+  stripeCustomerId   String?   // Stripe customer ID for payments
+  subscriptionStatus String?   // active | canceled | past_due | null (free)
+  subscriptionPlan   String?   // journal | pro | premium
+  createdAt          DateTime  @default(now())
+  plans              TradePlan[]
+  trades             Trade[]
+  aiContext          UserAiContext?
+  goals              Goal[]
+  reviews            Review[]
+}
+
+model UserAiContext {
+  id               String    @id @default(cuid())
+  userId           String    @unique
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  strategySummary  String?   // condensed strategy from Strategy AI
+  preferences      String?   // JSON: style, instruments, timeframes, etc.
+  lastStrategyAt   DateTime?
+  lastStrategyRaw  String?   // last strategy text they pasted
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+model Goal {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       String   // daily, weekly, monthly, yearly
+  metric     String   // trades_count, pnl, adherence, journal_entries
+  target     Float
+  label      String?  // e.g. "Max 3 trades/day"
+  isPreset   Boolean  @default(false)
+  aiReview   String?  // AI feedback when saving
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model VerificationToken {
+  id        String   @id @default(cuid())
+  email     String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model TradePlan {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  symbol      String?
+  assetClass  String?   // stock, forex, crypto, futures
+  entryRules  String   // plain text: conditions for entry
+  exitRules   String   // plain text: take profit / stop loss rules
+  riskPercent Float?   // max risk per trade e.g. 1.0
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  trades      Trade[]
+}
+
+model Trade {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planId       String?
+  plan         TradePlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+  symbol       String
+  side         String    // long, short
+  entryPrice   Float
+  exitPrice    Float
+  quantity     Float
+  pnl          Float
+  pnlPercent   Float?
+  entryTime    DateTime
+  exitTime     DateTime
+  notes        String?
+  followedPlan Boolean   // did they follow their plan?
+  aiAnalysis   String?   // cached AI journal analysis
+  createdAt    DateTime  @default(now())
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stars     Int      // 1-5
+  comment   String?
+  createdAt DateTime @default(now())
+}
