@@ -122,8 +122,8 @@ async function fetchFcsCalendar(
   if (!res.ok) return [];
 
   const data = (await res.json()) as { response?: unknown[] };
-  const rows = Array.isArray(data?.response) ? data.response : [];
-  return rows.slice(0, 80).map((row: Record<string, unknown>, i: number) => ({
+  const rows = (Array.isArray(data?.response) ? data.response : []) as Record<string, unknown>[];
+  return rows.slice(0, 80).map((row, i) => ({
     id: String((row.id as string) ?? `fcs-${i}`),
     date: String(row.date ?? from).slice(0, 10),
     time: String(row.time ?? "00:00").slice(0, 5),
